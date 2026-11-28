@@ -18,7 +18,9 @@ evaluated on a laptop with 16 GB RAM and an RTX 3050 Ti Laptop GPU.
 > configurations, machine-readable results, report, presentation, and recorded
 > demonstrations. Physical robots and production safety were not evaluated.
 
-![Mapped warehouse convoy](deliverables/warehouse_nav_mission_screenshots/03_hybrid_astar_turn.png)
+[![Warehouse convoy in Gazebo with all three followers in TRACK](deliverables/warehouse_mission_screenshots/02_loaded_convoy.png)](deliverables/Neeraj_Kanchani_EE616_Warehouse_Mission_Demo.mp4)
+
+▶ **[Watch the full Gazebo warehouse mission](deliverables/Neeraj_Kanchani_EE616_Warehouse_Mission_Demo.mp4)** — sequential loading, convoy transport, and drop-off with three predecessor-following robots.
 
 ## System architecture
 
