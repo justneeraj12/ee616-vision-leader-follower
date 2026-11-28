@@ -1,13 +1,26 @@
 # Project Artifacts
 
-This directory contains recorded demonstrations, screenshots, integrity hashes,
-and archived outputs from the toy baseline. Numerical claims should be checked
+This directory contains the dated report and presentation PDFs, recorded
+demonstrations, screenshots, integrity hashes, the RAPS poster history, and
+archived outputs from the toy baseline. Numerical claims should be checked
 against the machine-readable experiment results rather than inferred from a
 video.
 
-The editable RAPS Fall 2026 poster draft and rendered proofs are under
-[`raps/`](raps/README.md). It is a review draft, not a submitted or faculty-
-approved final poster.
+## Final-project documents
+
+| File | Purpose |
+|---|---|
+| [`Neeraj_Kanchani_EE616_Final_Report_Revision_2026-11-28.pdf`](Neeraj_Kanchani_EE616_Final_Report_Revision_2026-11-28.pdf) | Six-page IEEE report revision prepared after the November faculty comments |
+| [`Neeraj_Kanchani_EE616_Final_Presentation_2026-11-28.pdf`](Neeraj_Kanchani_EE616_Final_Presentation_2026-11-28.pdf) | Sixteen-slide PDF containing the 15-minute talk and question slide |
+| [`Neeraj_Kanchani_EE616_Presentation_Prep_2026-11-28.pdf`](Neeraj_Kanchani_EE616_Presentation_Prep_2026-11-28.pdf) | Eight-page technical speaking and question-preparation guide |
+| [`FINAL_PROJECT_SHA256SUMS.txt`](FINAL_PROJECT_SHA256SUMS.txt) | Integrity hashes for the dated report and presentation documents |
+
+Editable report and presentation sources are under
+[`../final_report/`](../final_report/README.md) and
+[`../final_presentation/`](../final_presentation/README.md).
+
+The RAPS Fall 2026 poster package and retained editable/rendered versions are
+under [`raps/`](raps/README.md).
 
 ## Gazebo demonstrations
 

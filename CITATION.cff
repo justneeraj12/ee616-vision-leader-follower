@@ -5,18 +5,20 @@ type: software
 authors:
   - family-names: Kanchani
     given-names: Neeraj Kumar
-version: 0.2.0
-date-released: 2026-09-29
+version: 0.3.0
+date-released: 2026-11-28
 repository-code: "https://github.com/justneeraj12/ee616-vision-leader-follower"
 url: "https://github.com/justneeraj12/ee616-vision-leader-follower"
 license: AGPL-3.0-only
 abstract: >-
   Reproducible research code and simulation evidence for a
   camera-only predecessor-following warehouse material-delivery convoy. The
-  repository includes a deterministic two-dimensional kinematic toy baseline
-  and a ROS 2 Jazzy and Gazebo Harmonic camera-geometry measurement baseline.
-  It does not provide learned-detector, closed-loop follower, physical-robot,
-  or production-safety evidence.
+  repository includes a deterministic two-dimensional baseline, ROS 2 Jazzy
+  and Gazebo Harmonic experiments, a YOLOv8n visual detector, relative-state
+  estimation, bounded follower control, incremental convoy evaluation,
+  mapped leader navigation, visual-loss recovery, and target-laptop timing and
+  resource measurements. It does not provide physical-robot or
+  production-safety evidence.
 keywords:
   - leader follower robotics
   - computer vision

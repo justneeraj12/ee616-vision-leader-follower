@@ -7,9 +7,14 @@
 [![Status](https://img.shields.io/badge/status-simulation%20gates%20complete-brightgreen.svg)](docs/PROJECT_STATUS.md)
 [![Course](https://img.shields.io/badge/Clarkson-EE%20616-green.svg)](https://www.clarkson.edu/)
 
-A reproducible research project for camera-only predecessor following in a flexible warehouse material-delivery convoy.
+A completed EE 616 simulation project for camera-only predecessor following in
+a flexible warehouse material-delivery convoy.
 
-The leader owns the route. Each independently driven follower observes the robot immediately ahead through a forward RGB camera, combines the relative visual measurement with local wheel odometry, and uses bounded control to maintain a commanded gap. The planned implementation targets ROS 2 Jazzy and Gazebo Harmonic on constrained laptop hardware.
+The leader owns the route. Each independently driven follower observes the
+robot immediately ahead through a forward RGB camera, combines the relative
+visual measurement with local wheel odometry, and uses bounded control to
+maintain a commanded gap. The implementation uses ROS 2 Jazzy and Gazebo
+Harmonic in a versioned container and was evaluated on the target laptop.
 
 > **Current status:** the frozen seven-gate simulation package is complete. The
 > approved post-freeze recovery revision adds a configurable experiment console,
@@ -20,29 +25,55 @@ The leader owns the route. Each independently driven follower observes the robot
 > limits, so the aggregate result is `pass_with_metric_limits`, not an
 > unconditional pass.
 >
-> The first two YOLOv8n checkpoints remain recorded failures. After correcting an RGB/BGR runtime mismatch and stale-frame labels, v3 passed on two new sealed scenes, six nominal closed-loop pair runs, 12 staged nominal chain runs, and 18 pair-first controlled-disturbance runs. Physical robots and production safety have not been demonstrated.
+> The first two YOLOv8n checkpoints remain recorded failures. After correcting
+> an RGB/BGR runtime mismatch and stale-frame labels, v3 passed on two sealed
+> scenes, six nominal closed-loop pair runs, 12 staged nominal chain runs, and
+> 18 pair-first controlled-disturbance runs. Physical robots and production
+> safety have not been demonstrated.
+
+## Final project package
+
+The repository is organized so that the report, presentation, implementation,
+and evidence can be reviewed independently.
+
+| Item | Review copy | Editable source |
+|---|---|---|
+| IEEE conference report | [Six-page November 28 revision](deliverables/Neeraj_Kanchani_EE616_Final_Report_Revision_2026-11-28.pdf) | [`final_report/`](final_report/README.md) |
+| Fifteen-minute presentation | [Presentation PDF](deliverables/Neeraj_Kanchani_EE616_Final_Presentation_2026-11-28.pdf) | [`final_presentation/main.tex`](final_presentation/main.tex) |
+| Presentation preparation | [Preparation PDF](deliverables/Neeraj_Kanchani_EE616_Presentation_Prep_2026-11-28.pdf) | [`final_presentation/prep_guide.tex`](final_presentation/prep_guide.tex) |
+| Project evidence | [Final evidence index](docs/FINAL_EVIDENCE_INDEX.md) | [`work/ros2_ws/results/`](work/ros2_ws/results) |
+| Demonstrations | [Artifact index](deliverables/README.md) | [`launchers/`](launchers) |
+| Repository guide | [Project package and code map](docs/PROJECT_PACKAGE.md) | [Release and archive checklist](docs/RELEASE_AND_ARCHIVE_CHECKLIST.md) |
+
+The December 2 presentation is the next review point. The report and
+presentation are retained as dated revisions so that later faculty corrections
+do not rewrite the evidence history. No arXiv upload is claimed by this
+repository at this stage.
 
 ## Start here
 
 This repository contains the simulation implementation, automated tests,
-machine-readable experiment results, and recorded demonstrations. A practical
-navigation path is:
+machine-readable experiment results, final-project documents, and recorded
+demonstrations. A practical navigation path is:
 
-1. [System architecture](docs/SYSTEM_ARCHITECTURE.md) - robot roles, data flow,
+1. [Project package and code map](docs/PROJECT_PACKAGE.md) - review order,
+   deliverables, source locations, and evidence boundaries.
+2. [System architecture](docs/SYSTEM_ARCHITECTURE.md) - robot roles, data flow,
    namespaces, and the ground-truth boundary.
-2. [Environment setup](docs/ENVIRONMENT_SETUP.md) - container, ROS 2, Gazebo,
+3. [Environment setup](docs/ENVIRONMENT_SETUP.md) - container, ROS 2, Gazebo,
    and GPU setup.
-3. [Gazebo demonstration guide](docs/GAZEBO_DEMO_GUIDE.md) - live commands,
+4. [Gazebo demonstration guide](docs/GAZEBO_DEMO_GUIDE.md) - live commands,
    recorded results, and interpretation limits.
-4. [Final evidence index](docs/FINAL_EVIDENCE_INDEX.md) - gate-by-gate
+5. [Final evidence index](docs/FINAL_EVIDENCE_INDEX.md) - gate-by-gate
    machine-readable evidence and reproduction commands.
-5. [Deliverables index](deliverables/README.md) - videos, screenshots, checksums,
+6. [Deliverables index](deliverables/README.md) - report, presentation, videos,
+   screenshots, checksums,
    and baseline archives.
-6. [Configurable experiment console](docs/EXPERIMENT_CONSOLE.md) - follower and
+7. [Configurable experiment console](docs/EXPERIMENT_CONSOLE.md) - follower and
    route selection, live telemetry, result locations, and current pass/fail
    boundaries.
-7. [RAPS Fall 2026 poster draft](deliverables/raps/README.md) - editable
-   PowerPoint plus PDF and PNG proofs for owner review.
+8. [RAPS Fall 2026 poster package](deliverables/raps/README.md) - editable poster
+   history and retained PDF/PNG exports.
 
 The fastest visual review is the
 [mapped Hybrid-A* warehouse mission](deliverables/Neeraj_Kanchani_EE616_Hybrid_AStar_Warehouse_Demo.mp4),
@@ -282,7 +313,7 @@ For configurable post-freeze experiments, start the local browser console:
 ./launchers/experiment_console.sh
 ```
 
-route. It displays live estimator, supervisor, detector, command, and resource
+The console displays live estimator, supervisor, detector, command, and resource
 telemetry, including NVIDIA device diagnostics and current/peak values. In the
 accepted recovery matrix, the sparse/wide pair passed three strict repetitions
 and all six three-follower routes completed. Five chain runs missed only the
@@ -436,8 +467,10 @@ The commands write machine-readable summaries, time series, and figures beneath 
 ```text
 .
 ├── .github/workflows/         Continuous integration
-├── deliverables/              Videos, screenshots, checksums, and baseline archives
-├── docs/                      Setup, architecture, protocols, and evidence indexes
+├── deliverables/              Report, slides, videos, posters, and checksums
+├── docs/                      Project map, setup, protocols, and evidence indexes
+├── final_presentation/        Editable Beamer slides and preparation guide
+├── final_report/              Editable IEEE report, figures, and bibliography
 ├── launchers/                 One-command live Gazebo demonstration wrappers
 ├── references/                Original supplied project context
 ├── work/
@@ -453,16 +486,18 @@ The commands write machine-readable summaries, time series, and figures beneath 
 └── CITATION.cff               Repository citation metadata
 ```
 
-The `work/` placement is intentional. Project source, datasets, experiment
-outputs, and internal checks remain separate from compact artifacts in
-`deliverables/`.
+The `work/` placement is intentional. Project source, experiment outputs, and
+internal checks remain separate from compact artifacts in `deliverables/`.
+Large generated detector datasets, checkpoints, and training outputs remain
+local ignored assets until the separate release-archive gate described in the
+[release and archive checklist](docs/RELEASE_AND_ARCHIVE_CHECKLIST.md).
 
 ## Reproducibility and research integrity
 
 - Random seeds and experiment configurations are recorded.
 - Tests reject non-finite outputs and check deterministic behavior.
 - Measured results, proposed targets, and planned work are labeled separately.
-- Ground truth is restricted to logging and evaluation in the planned simulator.
+- Ground truth is restricted to logging and evaluation in the simulation.
 - Follower namespaces must remain isolated as the chain grows.
 - Reported values must be traceable to committed JSON or CSV evidence.
 - A failed or incomplete experiment will be reported rather than replaced with an unsupported claim.
@@ -505,7 +540,8 @@ Out of scope unless the project is explicitly changed:
 
 Vision-based formation coordination is separate from industrial robot safety. A deployment would still require independent safety-rated person and obstacle detection, emergency stops, verified stopping distances, speed and zone supervision, communications supervision, warnings, cybersecurity, site risk assessment, commissioning, and applicable standards compliance.
 
-This repository does not claim that the current toy model satisfies those requirements.
+This repository does not claim that the current simulation satisfies those
+requirements.
 
 ## Demonstrations and project artifacts
 

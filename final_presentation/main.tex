@@ -1,0 +1,386 @@
+\documentclass[aspectratio=43,10pt]{beamer}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{amsmath,amssymb}
+\usepackage{siunitx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning}
+\usepackage{hyperref}
+
+\graphicspath{{assets/}{../final_report/figures/}{../deliverables/warehouse_nav_mission_screenshots/}}
+\sisetup{detect-all,range-phrase=--,range-units=single}
+
+% The visual system follows the supplied EE 502 reference deck: a white
+% content canvas, one green title strip, blue bullets, and a segmented footer.
+\definecolor{ClarksonGreen}{HTML}{00563F}
+\definecolor{ClarksonGreenDark}{HTML}{003E2E}
+\definecolor{ClarksonGold}{HTML}{F5C400}
+\definecolor{BulletBlue}{HTML}{273E9B}
+\definecolor{SoftGold}{HTML}{FFF7D6}
+\definecolor{PassGreen}{HTML}{147D45}
+\definecolor{LimitOrange}{HTML}{B75B00}
+
+\setbeamercolor{normal text}{fg=black,bg=white}
+\setbeamercolor{structure}{fg=BulletBlue}
+\setbeamercolor{frametitle}{fg=white,bg=ClarksonGreen}
+\setbeamercolor{alerted text}{fg=LimitOrange}
+\setbeamerfont{frametitle}{size=\large,series=\normalfont}
+\setbeamerfont{title}{size=\Large,series=\bfseries}
+\setbeamerfont{footline}{size=\tiny}
+\setbeamersize{text margin left=0.55cm,text margin right=0.55cm}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}{\color{BulletBlue}\raise0.15ex\hbox{\scriptsize$\bullet$}}
+\setbeamertemplate{itemize subitem}{\color{BulletBlue}\raise0.15ex\hbox{\tiny$\blacktriangleright$}}
+\setbeamertemplate{enumerate item}{\color{BulletBlue}\insertenumlabel.}
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip
+  \begin{beamercolorbox}[wd=\paperwidth,ht=0.58cm,dp=0.13cm,leftskip=0.28cm]{frametitle}%
+    \insertframetitle
+  \end{beamercolorbox}%
+}
+\setbeamertemplate{footline}{%
+  \leavevmode
+  \hbox{%
+    \begin{beamercolorbox}[wd=.34\paperwidth,ht=0.23cm,dp=0.08cm,leftskip=0.20cm]{author in head/foot}%
+      \color{white}\bfseries Neeraj Kanchani
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.38\paperwidth,ht=0.23cm,dp=0.08cm,center]{title in head/foot}%
+      \color{ClarksonGreenDark}Vision-Based Robot Convoys
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.28\paperwidth,ht=0.23cm,dp=0.08cm,rightskip=0.20cm plus1fil]{date in head/foot}%
+      \color{ClarksonGreenDark}\hfill EE 616 \quad \insertframenumber/\inserttotalframenumber
+    \end{beamercolorbox}%
+  }
+}
+\setbeamercolor{author in head/foot}{bg=ClarksonGreen}
+\setbeamercolor{title in head/foot}{bg=SoftGold}
+\setbeamercolor{date in head/foot}{bg=ClarksonGold}
+
+\newcommand{\pass}{\textcolor{PassGreen}{\bfseries PASS}}
+\newcommand{\limit}{\textcolor{LimitOrange}{\bfseries METRIC LIMIT}}
+
+\title{Vision-Based Predecessor-Following\\Robot Convoys for Flexible Material Transport}
+\subtitle{ROS 2 and Gazebo evaluation on constrained laptop hardware}
+\author{Neeraj Kumar Kanchani}
+\institute{Department of Electrical and Computer Engineering\\Clarkson University\\Faculty Advisor: Professor Masudul Imtiaz}
+\date{December 2, 2026}
+
+\begin{document}
+
+% 1
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[ClarksonGreen] (current page.south west) rectangle (current page.north east);
+    \fill[ClarksonGold,rounded corners=3pt]
+      ([xshift=0.55cm,yshift=-0.62cm]current page.north west)
+      rectangle
+      ([xshift=-0.55cm,yshift=-2.15cm]current page.north east);
+    \node[anchor=center,align=center,text=ClarksonGreenDark,text width=11.4cm,
+      font=\rmfamily\fontsize{13.5}{16}\selectfont]
+      at ([yshift=-1.38cm]current page.north)
+      {Vision-Based Predecessor-Following Robot Convoys\\for Flexible Material Transport};
+    \node[anchor=center,text=white,font=\rmfamily\fontsize{9.5}{12}\selectfont]
+      at ([yshift=-2.92cm]current page.north)
+      {ROS 2 and Gazebo evaluation on constrained laptop hardware};
+    \node[anchor=center,text=white,font=\rmfamily\fontsize{10.5}{13}\selectfont]
+      at ([yshift=-3.95cm]current page.north) {Neeraj Kumar Kanchani};
+    \node[anchor=center,text=white,font=\rmfamily\fontsize{9.5}{12}\selectfont]
+      at ([yshift=-4.58cm]current page.north) {December 2, 2026};
+    \node[anchor=center]
+      at ([yshift=-6.15cm]current page.north)
+      {\includegraphics[width=2.35cm]{clarkson_seal_white.png}};
+    \node[anchor=center,text=white,font=\rmfamily\fontsize{8.5}{11}\selectfont]
+      at ([yshift=-8.55cm]current page.north) {EE 616 Graduate Project};
+  \end{tikzpicture}
+\end{frame}
+
+% 2
+\begin{frame}{Presentation Outline}
+  \large
+  \begin{enumerate}
+    \item Problem and project scope
+    \item System architecture
+    \item Follower perception, estimation, and control
+    \item Experimental design
+    \item Results and limitations
+    \item Conclusions and next steps
+  \end{enumerate}
+  \vspace{0.45cm}
+  \centering
+  \includegraphics[width=0.72\textwidth,height=0.34\textheight,keepaspectratio]{warehouse_mission_montage.png}
+\end{frame}
+
+% 3
+\begin{frame}{Motivation: Flexible Material Transport}
+  \begin{itemize}
+    \item Fixed conveyors are effective on stable, high-volume routes but are difficult to reconfigure.
+    \item Fully independent mobile robots repeat localization, planning, and obstacle sensing on every vehicle.
+    \item A predecessor-following convoy places mapped navigation on one leader and repeats only local tracking on each follower.
+    \item The intended use is shelf-to-station material movement where routes or layouts can change.
+  \end{itemize}
+  \vspace{0.25cm}
+  \centering
+  \begin{tikzpicture}[>=stealth,scale=0.86]
+    \node[draw=ClarksonGreen,thick,rounded corners,minimum width=2.2cm,minimum height=0.70cm] (map) {mapped leader};
+    \node[draw=BulletBlue,thick,rounded corners,minimum width=2.0cm,minimum height=0.70cm,right=1.1cm of map] (f1) {follower 1};
+    \node[draw=BulletBlue,thick,rounded corners,minimum width=2.0cm,minimum height=0.70cm,right=0.8cm of f1] (f2) {follower 2};
+    \node[draw=BulletBlue,thick,rounded corners,minimum width=2.0cm,minimum height=0.70cm,right=0.8cm of f2] (f3) {follower 3};
+    \draw[->,thick] (map) -- node[above,font=\scriptsize]{camera} (f1);
+    \draw[->,thick] (f1) -- node[above,font=\scriptsize]{camera} (f2);
+    \draw[->,thick] (f2) -- node[above,font=\scriptsize]{camera} (f3);
+  \end{tikzpicture}
+\end{frame}
+
+% 4
+\begin{frame}{Research Question and Project Scope}
+  \begin{itemize}
+    \item \textbf{Research question:} Can independently driven followers maintain bounded spacing using a forward RGB camera and local wheel odometry, including temporary visual loss?
+    \item The leader owns the mapped route and uses LiDAR, AMCL, Hybrid-$A^{*}$, and regulated path tracking.
+    \item Each follower observes only its immediate predecessor; Gazebo truth is restricted to evaluation.
+    \item Validation starts with one pair, then adds followers one at a time.
+  \end{itemize}
+  \vspace{0.20cm}
+  \begin{center}
+    \begin{tabular}{ccc}
+      \textbf{1 leader} & \textbf{3 followers} & \textbf{\SI{1.50}{m} spacing} \\
+      owns mapped route & target demonstration & nominal setpoint
+    \end{tabular}
+  \end{center}
+  \vspace{0.18cm}
+  \small\textit{Evidence boundary: simulation on one laptop; no physical-safety, throughput, or production-readiness claim.}
+\end{frame}
+
+% 5
+\begin{frame}{System Architecture and Information Boundary}
+  \centering
+  \includegraphics[width=0.96\textwidth,height=0.72\textheight,keepaspectratio]{system_architecture.pdf}
+
+  \small Each ROS 2 namespace contains one robot's sensors, estimator, controller, and command topics.
+\end{frame}
+
+% 6
+\begin{frame}{Follower Processing Pipeline}
+  \begin{enumerate}
+    \item Acquire the forward RGB image.
+    \item Detect the immediate predecessor with YOLOv8n.
+    \item Convert the bounding box to relative range and bearing.
+    \item Fuse measurements and estimate relative rates with an EKF.
+    \item Generate bounded linear and angular commands.
+    \item Switch among tracking, prediction, stopping, search, and reacquisition states.
+    \item Log commands, estimates, supervisor state, and evaluation-only truth.
+  \end{enumerate}
+  \vspace{0.25cm}
+  \centering
+  \small RGB $\rightarrow$ detection $\rightarrow$ geometry $\rightarrow$ EKF $\rightarrow$ controller $\rightarrow$ robot
+\end{frame}
+
+% 7
+\begin{frame}{Measurement, Estimation, and Control}
+  \small
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.56\textwidth}
+      \textbf{Visual measurement}
+      \[
+        \hat r=\frac{f_y H}{h},\qquad
+        \hat\beta=\tan^{-1}\!\left(\frac{u-c_x}{f_x}\right)
+      \]
+      \textbf{Relative EKF state}
+      \[
+        \mathbf{x}=[r\;\beta\;\dot r\;\dot\beta]^T
+      \]
+      \textbf{Bounded control}
+      \[
+      \begin{aligned}
+        v &= s_\beta\,\mathrm{sat}_{[0,v_{\max}]}
+          (k_r e_r+k_{\dot r}\dot{\hat r}),\\
+        \omega &= \mathrm{sat}_{[-\omega_{\max},\omega_{\max}]}
+          (k_\beta\hat\beta+k_{\dot\beta}\dot{\hat\beta}).
+      \end{aligned}
+      \]
+    \end{column}
+    \begin{column}{0.40\textwidth}
+      \begin{itemize}
+        \item Known target height gives monocular range.
+        \item The EKF smooths measurements and estimates rates.
+        \item Saturation limits speed and yaw rate.
+        \item $v_{\max}=\SI{0.60}{m/s}$
+        \item $\omega_{\max}=\SI{0.80}{rad/s}$
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 8
+\begin{frame}{Visual-Loss Recovery Supervisor}
+  \centering
+  \includegraphics[width=0.95\textwidth,height=0.61\textheight,keepaspectratio]{supervisor_state_machine.pdf}
+
+  \vspace{0.12cm}
+  \scriptsize
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.31\textwidth}\centering
+      \textbf{Prediction window}\\\SI{0.75}{s}
+    \end{column}
+    \begin{column}{0.36\textwidth}\centering
+      \textbf{Search}\\$v=0$, $|\omega|\leq\SI{0.20}{rad/s}$
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      \textbf{Reacquire}\\3 consistent detections
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 9
+\begin{frame}{Experimental Sequence}
+  \begin{enumerate}
+    \item Verify ROS 2, Gazebo, namespaces, and camera transport.
+    \item Test camera-only range and bearing against evaluator-only truth.
+    \item Validate one leader--follower pair.
+    \item Add followers incrementally and measure rearward error propagation.
+    \item Apply turns, occlusions, stopped-leader events, and actuator bias.
+    \item Measure timing and target-laptop resource use.
+    \item Run mapped warehouse transport and bounded recovery experiments.
+    \item Freeze machine-readable evidence and checksums.
+  \end{enumerate}
+  \vspace{0.15cm}
+  \small\textit{A completed route does not override a failed tracking, timing, or containment check.}
+\end{frame}
+
+% 10
+\begin{frame}{Camera and One-Pair Validation}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.46\textwidth}
+      \centering
+      \includegraphics[width=0.92\textwidth,height=0.62\textheight,keepaspectratio]{measurement_gate.pdf}
+    \end{column}
+    \begin{column}{0.51\textwidth}
+      \textbf{Camera gate: \pass}
+      \begin{itemize}
+        \item 2,520 images in two sealed Gazebo scenes
+        \item 1,620 full-visible samples
+        \item Range RMSE: \SI{0.0323}{m}
+        \item Bearing MAE: \SI{0.1569}{degree}
+        \item p95 inference: \SI{9.02}{ms}
+      \end{itemize}
+      \textbf{Pair gate: \pass}
+      \begin{itemize}
+        \item Six nominal runs
+        \item Worst RMSE: \SI{0.0558}{m} straight
+        \item Worst RMSE: \SI{0.1005}{m} gradual turn
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 11
+\begin{frame}{Chain Error Depends on the Excitation}
+  \centering
+  \includegraphics[width=0.88\textwidth,height=0.54\textheight,keepaspectratio]{formation_and_recovery.pdf}
+
+  \vspace{0.10cm}
+  \small
+  \begin{tabularx}{0.94\textwidth}{@{}lcccX@{}}
+    \toprule
+    & Follower 1 & Follower 2 & Follower 3 & Interpretation \\
+    \midrule
+    Nominal & 0.0775 m & 0.0628 m & 0.0512 m & smooth motion was low-pass filtered \\
+    Disturbed & 0.0990 m & 0.1068 m & 0.1247 m & delay accumulated toward the rear \\
+    \bottomrule
+  \end{tabularx}
+\end{frame}
+
+% 12
+\begin{frame}{Mapped Warehouse Transport}
+  \centering
+  \includegraphics[width=0.94\textwidth,height=0.55\textheight,keepaspectratio]{warehouse_mission_montage.png}
+
+  \vspace{0.12cm}
+  \small
+  \begin{itemize}
+    \item Pair-first run followed by three full-chain repetitions.
+    \item Mean spacing RMSE: 0.1313, 0.1392, and \SI{0.1331}{m} from front to rear.
+    \item Zero sampled robot or mapped-obstacle collisions; minimum real-time factor 0.9810.
+    \item Loading and unloading are scripted visual mission events, not manipulation.
+  \end{itemize}
+\end{frame}
+
+% 13
+\begin{frame}{Bounded Recovery Results}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \centering
+      \includegraphics[width=0.98\textwidth,height=0.55\textheight,keepaspectratio]{visual_loss_recovery.pdf}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}
+        \item 10 of 10 routes completed.
+        \item 180 of 180 injected fault samples held zero leader output.
+        \item 4 of 9 mapped runs passed every strict check.
+        \item Five runs missed the 90\% \textsc{Track} threshold.
+        \item Minimum \textsc{Track} fraction: 83.15\%.
+      \end{itemize}
+      \vspace{0.20cm}
+      \centering\large Result: \limit
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% 14
+\begin{frame}{Timing and Target-Laptop Resources}
+  \centering
+  \includegraphics[width=0.92\textwidth,height=0.55\textheight,keepaspectratio]{timing_and_resources.pdf}
+
+  \vspace{0.10cm}
+  \small
+  \begin{tabular}{ll}
+    Minimum real-time factor & 0.9996 \\
+    Minimum camera delivery & 95.4\% \\
+    p95 camera-to-measurement & \SI{23.09}{ms} \\
+    p95 measurement-to-command & \SI{48.35}{ms} \\
+    Peak RAM / GPU memory & 3584 MiB / 642 MiB
+  \end{tabular}
+\end{frame}
+
+% 15
+\begin{frame}{Conclusions and Next Steps}
+  \begin{itemize}
+    \item The simulation demonstrates a leader-owned route with independently driven camera-following robots.
+    \item Camera measurement, pair following, incremental chains, and one-laptop real-time operation passed their defined gates.
+    \item Turns and combined disturbances exposed rearward error growth and reduced tracking time.
+    \item Bounded stopping and search contained commanded motion, but not every mapped run met the tracking threshold.
+  \end{itemize}
+  \vspace{0.15cm}
+  \textbf{Next scientific unit}
+  \begin{itemize}
+    \item Validate one physical pair under lighting variation, wheel slip, payload, and calibration drift.
+    \item Measure real stopping distance before making any physical-safety claim.
+  \end{itemize}
+\end{frame}
+
+% 16
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[ClarksonGreen] (current page.south west) rectangle (current page.north east);
+    \fill[ClarksonGold,rounded corners=3pt]
+      ([xshift=1.15cm,yshift=-2.10cm]current page.north west)
+      rectangle
+      ([xshift=-1.15cm,yshift=-3.40cm]current page.north east);
+    \node[anchor=center,text=ClarksonGreenDark,font=\bfseries\fontsize{26}{30}\selectfont]
+      at ([yshift=-2.75cm]current page.north) {Questions};
+  \end{tikzpicture}
+  \vspace{3.55cm}
+  \centering
+  {\color{white}\small Code, configurations, experiment logs, and report}\par
+  \vspace{0.10cm}
+  {\color{white}\scriptsize\url{https://github.com/justneeraj12/ee616-vision-leader-follower}}
+  \vfill
+  {\color{white}\small Neeraj Kumar Kanchani \quad | \quad EE 616 Graduate Project}
+\end{frame}
+
+\end{document}

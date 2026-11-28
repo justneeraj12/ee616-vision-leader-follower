@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import subprocess
 import sys
 
 import yaml
@@ -16,6 +17,13 @@ PACKAGE_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = PACKAGE_DIR.parents[1]
 MANIFEST_PATH = PACKAGE_DIR / "gate7_manifest.yaml"
 CHECKSUM_PATH = PACKAGE_DIR / "FROZEN_SHA256SUMS"
+RAW_WORKTREE_PREFIXES = (
+    "deliverables/",
+    "work/ros2_ws/models/",
+    "work/ros2_ws/results/",
+    "work/toy_simulation/results/",
+    "work/toy_simulation/warehouse_results/",
+)
 
 
 def _load_manifest() -> dict:
@@ -56,14 +64,57 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _snapshot_has_path(manifest: dict, relative: str) -> bool:
+    # CSV writers and Git text normalization can represent the same tracked
+    # evidence with different raw bytes. The freeze records those exact local
+    # evidence bytes, while source and documentation are verified from the
+    # recorded Git snapshot.
+    if relative.startswith(RAW_WORKTREE_PREFIXES):
+        return False
+    commit = manifest.get("repository_snapshot_commit")
+    if not commit:
+        return False
+    result = subprocess.run(
+        ["git", "cat-file", "-e", f"{commit}:{relative}"],
+        cwd=PROJECT_ROOT,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        check=False,
+    )
+    return result.returncode == 0
+
+
+def _snapshot_bytes(manifest: dict, relative: str) -> bytes:
+    commit = manifest["repository_snapshot_commit"]
+    return subprocess.check_output(
+        ["git", "show", f"{commit}:{relative}"],
+        cwd=PROJECT_ROOT,
+    )
+
+
+def _frozen_bytes(manifest: dict, relative: str) -> bytes:
+    if _snapshot_has_path(manifest, relative):
+        return _snapshot_bytes(manifest, relative)
+    path = PROJECT_ROOT / relative
+    if not path.is_file():
+        raise FileNotFoundError(relative)
+    return path.read_bytes()
+
+
+def _frozen_sha256(manifest: dict, relative: str) -> str:
+    return hashlib.sha256(_frozen_bytes(manifest, relative)).hexdigest()
+
+
 def _status_errors(manifest: dict) -> list[str]:
     errors = []
     for item in manifest["evidence_status_expectations"]:
-        path = PROJECT_ROOT / item["path"]
-        if not path.is_file():
+        relative = item["path"]
+        try:
+            raw = _frozen_bytes(manifest, relative)
+        except FileNotFoundError:
             errors.append(f"missing evidence summary: {item['path']}")
             continue
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = json.loads(raw.decode("utf-8"))
         actual = data.get("status")
         if actual != item["expected"]:
             errors.append(
@@ -73,6 +124,13 @@ def _status_errors(manifest: dict) -> list[str]:
 
 
 def write_checksums(manifest: dict) -> int:
+    if manifest.get("repository_snapshot_commit"):
+        print(
+            "Refusing to rewrite a historical snapshot manifest. "
+            "Remove repository_snapshot_commit only when creating a new freeze.",
+            file=sys.stderr,
+        )
+        return 1
     errors = _status_errors(manifest)
     if errors:
         for error in errors:
@@ -101,17 +159,26 @@ def verify_checksums(manifest: dict) -> int:
             except ValueError:
                 errors.append(f"invalid checksum line {line_number}")
                 continue
-            path = PROJECT_ROOT / relative
-            if not path.is_file():
+            try:
+                actual = _frozen_sha256(manifest, relative)
+            except FileNotFoundError:
                 errors.append(f"missing frozen file: {relative}")
-            elif _sha256(path) != expected:
+                continue
+            if actual != expected:
                 errors.append(f"checksum mismatch: {relative}")
     if errors:
         for error in errors:
             print(error, file=sys.stderr)
         return 1
     count = sum(1 for line in CHECKSUM_PATH.read_text(encoding="utf-8").splitlines() if line.strip())
-    print(f"Gate 7 verification passed: {count} files and all evidence statuses match.")
+    snapshot = manifest.get("repository_snapshot_commit")
+    if snapshot:
+        print(
+            "Gate 7 historical snapshot verification passed: "
+            f"{count} files at {snapshot[:12]} and all evidence statuses match."
+        )
+    else:
+        print(f"Gate 7 verification passed: {count} files and all evidence statuses match.")
     return 0
 
 

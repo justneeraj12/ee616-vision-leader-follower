@@ -23,6 +23,10 @@ work/ros2_ws/results/dashboard_runs/
 work/ros2_ws/results/dashboard_validation/
 work/ros2_ws/results/convoy_governance_smoke/
 work/ros2_ws/results/convoy_governance_development/predict_hold_attempt/
+work/ros2_ws/results/warehouse_nav_mission/
+work/ros2_ws/results/warehouse_nav_pair/
+work/ros2_ws/results/warehouse_nav_smoke/
+work/ros2_ws/results/warehouse_nav_tuning/
 # Preserve older local demonstration results created before the neutral rename.
 work/ros2_ws/results/professor_demos/
 .devcontainer/.Xauthority
@@ -64,6 +68,25 @@ work/**/warehouse-video-qa/
 work/**/no-odin-*/
 work/**/memo-*/
 work/**/fidelity-*/
+
+# Local authoring and presentation scratch files. Canonical project artifacts
+# are retained under final_report/, final_presentation/, and deliverables/.
+.chart-data-*/
+/RAPS_Presentation_Prep_Nov13_2026.pdf
+/meeting_half_way/
+/references/EE616_Robotics_Faculty_Technical_Defense_Guide.pdf
+/references/RAPS_Fall_2026_Sample_Template.pptx
+/work/ieee_simple_report/main.pdf
+
+# Local report-development history retained on the workstation. The public
+# package contains the current source, traceability, figures, and dated review
+# PDF without personal drafting aids or superseded PDF exports.
+/final_report/AUTHOR_REVIEW_CHECKLIST.md
+/final_report/FACULTY_REVIEW_LOG.md
+/final_report/SECTION_REWRITE_WORKSHEET.md
+/final_report/SUBMISSION_SCHEDULE.md
+/final_report/Neeraj_Kanchani_EE616_Final_Report_Draft_2026-11-15.pdf
+/final_report/Neeraj_Kanchani_EE616_Final_Report_Draft_2026-11-22.pdf
 
 # Local office lock files
 ~$*.docx

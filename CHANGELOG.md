@@ -2,10 +2,15 @@
 
 This file records reviewable project milestones. Detailed evidence and current limitations remain in [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md).
 
-## Unreleased
+## 0.3.0 - 2026-11-28
 
 ### Changed
 
+- Repository navigation now includes the six-page IEEE report, 15-minute final
+  presentation, preparation guide, project-package map, and release/archive
+  checklist
+- Citation metadata now describes the completed ROS 2 and Gazebo simulation
+  evidence rather than the earlier camera-geometry-only stage
 - Repository navigation now presents the implementation, tests, evidence, and
   demonstrations without a separate review package
 - Live demonstration commands use neutral `gazebo-demo` names
@@ -16,6 +21,9 @@ This file records reviewable project milestones. Detailed evidence and current l
 
 ### Added
 
+- Editable final-report and final-presentation sources with dated, checksum-
+  verified review PDFs
+- Final-project artifact index and retained RAPS poster history
 - Bounded zero-forward follower `SEARCH`, confirmed `REACQUIRE`, hard timeout,
   target-consistency gate, and convoy hold during recovery
 - Ten-run post-freeze recovery matrix with accepted and failed-development

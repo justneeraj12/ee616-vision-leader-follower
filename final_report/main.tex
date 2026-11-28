@@ -1,0 +1,314 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{siunitx}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+% Report figures use a plain grayscale style and keep all labels inside their panels.
+\sisetup{detect-all,range-phrase=--,range-units=single}
+\hypersetup{
+  pdftitle={Vision-Based Predecessor-Following Robot Convoys for Flexible Material Transport},
+  pdfauthor={Neeraj Kumar Kanchani and Masudul Imtiaz},
+  pdfsubject={EE 616 graduate project final report},
+  pdfkeywords={leader-follower robots, predecessor following, monocular vision, ROS 2, Gazebo}
+}
+
+\title{Vision-Based Predecessor-Following Robot Convoys for Flexible Material Transport: A ROS~2 and Gazebo Evaluation}
+
+\author{\IEEEauthorblockN{Neeraj Kumar Kanchani and Masudul Imtiaz}
+\IEEEauthorblockA{Department of Electrical and Computer Engineering\\
+Clarkson University, Potsdam, New York, USA\\
+\href{mailto:neeraj.2xx4@gmail.com}{neeraj.2xx4@gmail.com}}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Material transport systems must move loads reliably, but fixed routes are difficult to change and a complete navigation stack on every cart can add cost and computing load. We built and evaluated a different architecture in ROS~2 and Gazebo: one leader owns the route, while each independently driven follower observes only the robot directly ahead using a forward RGB camera and local wheel odometry. YOLOv8n detects a known visual target, and camera geometry converts the detection into range and bearing. An extended Kalman filter estimates relative motion while a bounded controller maintains spacing. The supervisor uses \textsc{Track}, \textsc{Predict}, \textsc{Safe Stop}, \textsc{Search}, and \textsc{Reacquire} states when vision is lost and recovered. The leader uses mapped navigation with LiDAR, AMCL, Hybrid-$A^{*}$, and Regulated Pure Pursuit. We tested the system in stages, starting with camera measurements and one leader--follower pair before adding followers, disturbances, timing tests, mapped transport, and visual recovery. The experiments show accurate relative measurements, repeatable pair and chain behavior, real-time operation on the target laptop, and controlled stopping and reacquisition during visual loss; they also show that turns and interruptions can reduce normal tracking time and increase error toward the rear of the convoy.
+\end{abstract}
+
+\begin{IEEEkeywords}
+leader--follower robots, predecessor following, monocular vision, robot convoy, ROS~2, Gazebo, warehouse robotics
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+Warehouses and factories move material between storage, work cells, receiving, and dispatch. Conveyors work well on stable high-volume routes but are harder to change, while independent autonomous mobile robots are flexible but require localization, planning, and obstacle handling on every robot. We study a middle option in which one robot owns the route and the remaining carts follow in a predecessor chain.
+
+The main problem is keeping the chain together using local information: each follower must detect the robot ahead, estimate its range and bearing, maintain spacing, and stop when the estimate is no longer reliable. Turns are difficult because the predecessor can leave the camera view, and the same local errors can move through the chain and become larger at the rear.
+
+Our contribution is the implementation and staged evaluation of this specific architecture. Route planning and LiDAR stay on the leader, while every follower uses the same camera, odometry, EKF, supervisor, and bounded controller. Gazebo ground truth is used only to calculate results. The tests begin with one pair, add followers one at a time, and then examine turns, disturbances, timing, mapped transport, and recovery after visual loss. The same idea may be useful for flexible baggage-cart movement, but the experiments in this paper use a warehouse-style simulation.
+
+\section{Related Work and Project Position}
+
+Verginis \emph{et al.} studied predecessor following with local camera information~\cite{verginis2017visual}. Lin \emph{et al.} considered monocular formation control with field-of-view constraints~\cite{lin2021visibility}. Oh-hara and Fujimori used a fisheye camera and visual markers on mobile robots~\cite{ohhara2023fisheye}, while Lee \emph{et al.} demonstrated two-robot following with a visual marker~\cite{lee2025marker}. Fairfax and Vela studied monocular range regulation and Kalman-filter-based estimation~\cite{fairfax2024concurrent}. Seo \emph{et al.} integrated a low-cost predecessor-following platoon using GPS, inertial sensing, communication, and outdoor field tests~\cite{seo2026field}. These systems confirm that the individual ideas are established, but they use different sensing and control boundaries. Our work combines camera-only local follower coordination, explicit visual-loss recovery, incremental chain testing, and laptop resource measurements in one warehouse simulation.
+
+The leader uses Nav2 for planning and path control~\cite{macenski2020marathon}. Smac Hybrid-$A^{*}$ plans in position and heading while considering the robot footprint and turning motion~\cite{macenski2024smac}. Regulated Pure Pursuit tracks that path and reduces speed for curvature and nearby obstacles~\cite{macenski2023rpp}. These leader navigation signals are not sent to the followers.
+
+\section{System Architecture}
+
+\subsection{Roles and information boundary}
+
+Figure~\ref{fig:architecture} shows the information flow. The leader uses a static map, wheel odometry, LiDAR, AMCL localization based on Monte Carlo localization~\cite{fox1999mcl}, Hybrid-$A^{*}$ planning, and path tracking. Each follower receives only its own camera images and wheel odometry. Follower~1 observes the leader, Follower~2 observes Follower~1, and the pattern repeats down the chain.
+
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[width=0.96\textwidth]{system_architecture.pdf}
+    \caption{System architecture. The leader owns the mapped route. Each follower repeats the same local perception, estimation, supervision, and control pipeline.}
+    \label{fig:architecture}
+\end{figure*}
+
+Each robot has its own ROS~2 namespace. The software is separated into simulation, perception, control, evaluation, and dashboard packages following the modular ROS~2 architecture~\cite{macenski2022ros2}. Gazebo provides the multi-robot simulation environment~\cite{koenig2004gazebo}, and Gazebo Harmonic and ROS~2 Jazzy communicate through \texttt{ros\_gz}~\cite{gazebodocs}. Only the evaluator reads Gazebo model poses. It uses them to calculate error and collision samples.
+
+\subsection{ROS~2 interfaces}
+
+The same follower nodes are reused under \texttt{/follower\_1}, \texttt{/follower\_2}, and \texttt{/follower\_3}. Each namespace contains its own camera image, odometry, relative measurement, control state, relative estimate, and velocity command. The main topic path is \texttt{camera/image} $\rightarrow$ \texttt{measurement/relative} $\rightarrow$ \texttt{control/estimate} and \texttt{cmd\_vel}. This keeps one follower from reading another follower's sensor or command topic.
+
+Camera images and odometry use the ROS~2 sensor-data quality-of-service profile. The detector copies the camera timestamp into its relative measurement. The follower controller runs at \SI{20}{Hz} and publishes its command, supervisor state, estimate, and measurement age. The evaluator observes these boundaries to calculate delivery rate and latency without publishing commands back into the system.
+
+\subsection{Leader path following}
+
+Hybrid-$A^{*}$ returns a sequence of poses for the leader. Regulated Pure Pursuit then selects a lookahead point on that path. If the point is $(x_L,y_L)$ in the leader frame and its distance is $L_d$, the basic curvature command is
+
+\begin{equation}
+    \kappa = \frac{2y_L}{L_d^2}, \qquad \omega = v\kappa .
+    \label{eq:pure-pursuit}
+\end{equation}
+
+A short lookahead follows turns closely but can create oscillation. A longer lookahead is smoother but can cut corners. The regulated controller also reduces $v$ when curvature or obstacle cost increases. The convoy governor applies the final hold or slowdown before the command reaches the leader.
+
+\subsection{Visual measurement}
+
+The project uses the single-stage YOLO detection approach~\cite{redmon2016yolo} through YOLOv8n~\cite{jocher2023yolov8} to return a target bounding box and confidence score. Range is calculated from the known target height and its height in pixels. Bearing is calculated from the horizontal box position. With focal lengths $f_x$ and $f_y$, principal point $c_x$, target height $H$, detected height $h$, and box center $u$,
+
+\begin{equation}
+    \hat r = \frac{f_y H}{h}, \qquad
+    \hat \beta = \tan^{-1}\!\left(\frac{u-c_x}{f_x}\right).
+    \label{eq:camera}
+\end{equation}
+
+Every robot uses the same target class. If more than one target is visible, the detector selects the largest target-class box because the immediate predecessor should appear largest. Confidence, valid geometry, a range envelope, and the EKF innovation gate provide the remaining rejection checks. We tested the detector and geometry against synchronized Gazebo truth before using the measurement for closed-loop control.
+
+\subsection{Relative-state EKF}
+
+The follower represents predecessor motion in polar relative coordinates,
+
+\begin{equation}
+    \mathbf{x}_k=[r_k\;\beta_k\;\dot r_k\;\dot\beta_k]^T,
+\end{equation}
+
+where $r$ and $\beta$ are relative range and bearing. With follower odometry $(v_f,\omega_f)$ and step $\Delta t$, the nonlinear prediction used by the implementation is
+
+\begin{equation}
+ r_k^- = r_{k-1}+(\dot r_{k-1}-v_f\cos\beta_{k-1})\Delta t .
+ \label{eq:range-process}
+\end{equation}
+\begin{equation}
+\begin{aligned}
+ \beta_k^-={}&\operatorname{wrap}\!\left[\beta_{k-1}+\left(\dot\beta_{k-1}
+ +\frac{v_f\sin\beta_{k-1}}{r_{k-1}}-\omega_f\right)\Delta t\right] .
+\end{aligned}
+ \label{eq:bearing-process}
+\end{equation}
+
+The range and bearing rates follow a constant-rate model between corrections. The EKF propagates covariance with the Jacobian $\mathbf{F}_k$ of Eqs.~\eqref{eq:range-process} and~\eqref{eq:bearing-process}, then corrects it with camera measurement $\mathbf{z}_k=[\hat r_k\;\hat\beta_k]^T$:
+
+\begin{equation}
+ \mathbf{P}^-_k=\mathbf{F}_k\mathbf{P}_{k-1}\mathbf{F}_k^T+\mathbf{Q}_k .
+ \label{eq:covariance-predict}
+\end{equation}
+\begin{equation}
+\begin{aligned}
+ \mathbf{K}_k={}&\mathbf{P}^-_k\mathbf{H}^T
+ (\mathbf{H}\mathbf{P}^-_k\mathbf{H}^T+\mathbf{R})^{-1} .
+\end{aligned}
+ \label{eq:kalman-gain}
+\end{equation}
+\begin{equation}
+\begin{aligned}
+ \hat{\mathbf{x}}_k={}&\hat{\mathbf{x}}^-_k
+ +\mathbf{K}_k(\mathbf{z}_k-\mathbf{H}\hat{\mathbf{x}}^-_k) .
+\end{aligned}
+ \label{eq:state-correction}
+\end{equation}
+
+Here $\mathbf{P}$ is the state covariance, $\mathbf{Q}$ is process noise, $\mathbf{R}$ is measurement noise, and the difference between the new measurement and the prediction is the innovation. A Mahalanobis gate rejects measurements that are too inconsistent with the prediction~\cite{thrun2005probabilistic}.
+
+\subsection{Bounded formation control and supervision}
+
+Let $r_d$ be desired spacing and $e_r=\hat r-r_d$. The implemented controller combines proportional range and bearing feedback with the two estimated rates and a bearing-dependent linear-speed factor $s_\beta$:
+
+\begin{equation}
+\begin{aligned}
+  v &=s_\beta\operatorname{sat}_{[0,v_{\max}]}
+       (k_r e_r+k_{\dot r}\dot{\hat r}),\\
+  \omega &=\operatorname{sat}_{[-\omega_{\max},\omega_{\max}]}
+       (k_\beta\hat\beta+k_{\dot\beta}\dot{\hat\beta}) .
+\end{aligned}
+  \label{eq:control}
+\end{equation}
+
+The implementation uses $s_\beta=1$ when the bearing slowdown is disabled. When it is enabled for the mapped mission,
+$s_\beta=\max(0,1-|\hat\beta|/\beta_s)$ with $\beta_s=\SI{0.35}{rad}$.
+
+Close-range and stale-state guards can reduce $v$ further. The supervisor in Fig.~\ref{fig:supervisor} decides when Eq.~\eqref{eq:control} is allowed. \textsc{Predict} uses the EKF through a short interruption. When that time expires, the robot commands zero motion. After odometry confirms that the follower has stopped, \textsc{Search} allows zero forward speed and a slow scan of at most \SI{0.20}{rad/s} inside a $\pm\SI{60}{degree}$ envelope. Three consistent detections are required to reset the EKF. \textsc{Reacquire} holds the robot for \SI{0.50}{s} before returning to \textsc{Track}. A search timeout returns the robot to \textsc{Safe Stop}.
+
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[width=0.94\textwidth]{supervisor_state_machine.pdf}
+    \caption{Supervisor sequence used when the visual target is lost and detected again.}
+    \label{fig:supervisor}
+\end{figure*}
+
+The convoy governor slows or holds the leader when follower data becomes stale or a follower enters a recovery state. The leader resumes only after the followers return to stable \textsc{Track}.
+
+\section{Experimental Method}
+
+\subsection{Gate sequence and platform}
+
+We used a fixed test order: environment and namespaced camera transport, camera range and bearing, one leader--follower pair, incremental followers, turns and disturbances, timing and resources, and final evidence packaging. We added the mapped warehouse mission and bounded search recovery after these tests.
+
+Experiments ran in a containerized ROS~2 Jazzy and Gazebo Harmonic stack on an MSI Katana GF66 12UD with an Intel Core i5-12450H, \SI{16}{GiB} RAM, and an NVIDIA RTX 3050 Ti Laptop GPU with \SI{4}{GiB} VRAM. Pair and chain profiles used repeated runs. The mapped experiment tested one pair before the three-follower convoy.
+
+\begin{table}[!t]
+\caption{Implemented Control, EKF, and Combined-Test Parameters}
+\label{tab:parameters}
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\columnwidth}{@{}p{0.22\columnwidth}X@{}}
+\toprule
+Group & Value used in the experiments \\
+\midrule
+Formation control & $r_d=\SI{1.50}{m}$, $v_{\max}=\SI{0.60}{m/s}$,
+$\omega_{\max}=\SI{0.80}{rad/s}$; $k_r=0.85$, $k_{\dot r}=0.85$,
+$k_\beta=1.80$, $k_{\dot\beta}=0.20$ \\
+Bearing factor & $s_\beta=1$ for pair/chain/disturbance gates; mapped mission:
+$s_\beta=\max(0,1-|\hat\beta|/0.35)$ \\
+EKF noise & $\boldsymbol{\sigma}_Q=(\SI{0.015}{m},\SI{0.8}{degree},
+\SI{0.12}{m/s},\SI{0.10}{rad/s})$, $\mathbf Q_k=\operatorname{diag}
+(\boldsymbol{\sigma}_Q^2)\Delta t$; $\boldsymbol{\sigma}_R=(\SI{0.04}{m},
+\SI{0.5}{degree})$, $\mathbf R=\operatorname{diag}(\boldsymbol{\sigma}_R^2)$ \\
+Innovation gate & squared Mahalanobis threshold $100.0$; mapped mission override $25.0$ \\
+Combined test & Follower~2 targeted. After an \SI{8}{s} settle, leader profile:
+\SI{10}{s} straight; \SI{6}{s} at $(v,\omega)=(\SI{0.35}{m/s},
+\SI{0.18}{rad/s})$; \SI{2}{s} straight; \SI{4}{s} stopped; then
+\SI{16}{s} straight. Camera blanked at schedule times
+$[9.0,9.5)$ and $[12.0,13.3)$~s; $+\SI{0.15}{rad/s}$ actuator bias at
+$[34.0,34.5)$~s. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The retained evidence contains 2,520 detector images, six nominal pair runs, 12 incremental-chain runs, 18 disturbance runs, three timing runs, four mapped mission runs, and ten search-recovery routes.
+
+\subsection{Metrics and acceptance}
+
+We summarize range and formation errors using root mean square error,
+
+\begin{equation}
+    \operatorname{RMSE}=\sqrt{\frac{1}{N}\sum_{k=1}^{N}(\hat q_k-q_k)^2},
+\end{equation}
+
+while bearing uses mean absolute error (MAE). p95 latency is the value below which 95\% of samples fall. \textsc{Track} fraction is the portion of run samples in normal tracking. Real-time factor is simulated time divided by wall-clock time.
+
+The detector gate required range RMSE below \SI{0.15}{m}, bearing MAE below \SI{1.5}{degree}, a valid full-visible rate of at least 95\%, and p95 inference below \SI{66.7}{ms}. Closed-loop tests used stored limits for spacing, state fraction, commands, collision samples, route completion, timing, and resources.
+
+\subsection{Reproducibility}
+
+Each result summary records its source data, run count, limits, and ground-truth boundary. The figures are generated from the saved JSON summaries. Failed detector, navigation, and recovery attempts are kept in separate labeled folders so the final result can be traced to the changes that produced it. Source code, experiment runners, evaluation scripts, configurations, machine-readable evidence, checksum manifests, launchers, figures, and demonstration media are available at \url{https://github.com/justneeraj12/ee616-vision-leader-follower}. The repository evidence index maps reported results to their scripts and saved data.
+
+\section{Results}
+
+\subsection{Camera measurement}
+
+The first two detector checkpoints failed because of an RGB/BGR mismatch and stale-frame labels. After correcting the data and runtime alignment, v3 passed both sealed scenes. Table~\ref{tab:measurement} shows the accepted result.
+
+\begin{table}[!t]
+\caption{YOLOv8n v3 Sealed Measurement Gate}
+\label{tab:measurement}
+\centering
+\small
+\begin{tabular}{lrr}
+\toprule
+Metric & Result & Limit \\
+\midrule
+Range RMSE & \SI{0.0323}{m} & $<\SI{0.15}{m}$ \\
+Bearing MAE & \SI{0.1569}{degree} & $<\SI{1.5}{degree}$ \\
+p95 inference & \SI{9.02}{ms} & $<\SI{66.7}{ms}$ \\
+Valid full-visible rate & 100\% & $\geq95\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The matrix contained 2,520 images, including 1,620 full-visible target samples.
+
+\subsection{Pair, chain, and disturbance behavior}
+
+All six nominal one-pair runs passed. Worst spacing RMSE was \SI{0.0558}{m} for straight motion and \SI{0.1005}{m} for gradual turns. All 12 incremental-chain runs also passed. In the three-follower nominal matrix, mean spacing RMSE decreased from \SI{0.0775}{m} to \SI{0.0628}{m} and \SI{0.0512}{m}; therefore rearward amplification was not observed in that limited nominal matrix.
+
+Under the combined disturbance, mean spacing RMSE increased from \SI{0.0990}{m} at Follower~1 to \SI{0.1068}{m} and \SI{0.1247}{m} at Followers~2 and 3. Worst values were \SI{0.1007}{m}, \SI{0.1242}{m}, and \SI{0.1403}{m}. This test showed rearward error growth under the selected disturbance.
+
+In the nominal case, the smooth leader motion and repeated follower controllers acted as low-pass filters, so part of the correction variation was attenuated down the chain. The combined disturbance excited the delays that the nominal route did not: each predecessor added camera, estimation, and actuation latency, increasing phase lag and rearward error. These effects are consistent with established string-stability and delay analyses~\cite{swaroop1996string,oncu2014network}, but our result is scenario-dependent evidence rather than an analytical proof of string stability.
+
+Figure~\ref{fig:recovery-trace} shows one accepted pair blackout. The controller moved from \textsc{Track} to \textsc{Predict}, then \textsc{Safe Stop}, \textsc{Search}, and \textsc{Reacquire} before returning to \textsc{Track}. Forward command was zero during the stopped recovery states.
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=\columnwidth]{visual_loss_recovery.pdf}
+    \caption{Response to one accepted pair blackout. State-strip segments 1--6 denote \textsc{Track}, \textsc{Predict}, \textsc{Safe Stop}, \textsc{Search}, \textsc{Reacquire}, and \textsc{Track}; dashed lines bound the blackout. Range error is relative to $r_d=\SI{1.50}{m}$.}
+    \label{fig:recovery-trace}
+\end{figure}
+
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[width=0.90\textwidth]{formation_and_recovery.pdf}
+    \caption{Mean spacing RMSE along the chain and the bounded-search route outcomes.}
+    \label{fig:formation}
+\end{figure*}
+
+\subsection{Mapped transport and bounded recovery}
+
+The mapped leader used AMCL, leader-only LiDAR, Smac Hybrid-$A^{*}$, and Regulated Pure Pursuit. One pair run passed before three full chain runs. Three-run mean spacing RMSE was \SI{0.1313}{m}, \SI{0.1392}{m}, and \SI{0.1331}{m}. Worst RMSE remained below \SI{0.159}{m}. No robot-to-robot or mapped shelf/wall collision sample was recorded. Figure~\ref{fig:warehouse} shows the route from receiving to dispatch.
+
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[width=0.78\textwidth]{warehouse_mission_montage.png}
+    \caption{Presentation frames from the mapped warehouse mission: receiving, aisle transport, a planned turn, and dispatch.}
+    \label{fig:warehouse}
+\end{figure*}
+
+The bounded-search matrix completed all ten routes with zero sampled collisions. The controlled blackout in Fig.~\ref{fig:recovery-trace} entered \textsc{Search} and \textsc{Reacquire}; during search, forward command stayed at zero and yaw stayed inside its bound. All three pair runs passed every evaluator check. In the mapped three-follower tests, one of three nominal runs and none of the three leader-dropout runs passed every strict check. Route, spacing, command, collision, and fault-containment checks passed, but five runs missed the 90\% \textsc{Track}-fraction limit. The minimum was 83.15\%. We report this result as \emph{pass with metric limits}.
+
+\subsection{Timing and computing resources}
+
+The three-follower timing gate maintained a minimum real-time factor of 0.9996 and a minimum measurement-delivery ratio of 95.4\%. Worst p95 camera-to-measurement latency was \SI{23.09}{ms}; valid measurement-to-command latency was \SI{48.35}{ms}; controller-to-applied-command latency was \SI{2.89}{ms}; detector inference was \SI{20.34}{ms}; and the control period was \SI{50.0}{ms}. Peak container memory was \SI{3584}{MiB}, visible GPU memory was \SI{642}{MiB}, and sampled GPU utilization peaked at 60\%.
+
+\section{Discussion}
+
+The main advantage of this architecture is that route planning and LiDAR localization are not repeated on every cart. A new follower uses the same local pipeline and does not need the full warehouse map. The pair-first test order also makes failures easier to locate before the convoy becomes larger.
+
+The main tradeoff is dependence on the chain. A leader or navigation failure can stop every robot behind it. Turns and visual loss reduce normal tracking time, and error can increase toward the rear. The governor limits motion during a fault, while bounded search gives a stopped follower a chance to find its predecessor again. Neither method replaces the leader or gives followers independent route knowledge.
+
+\subsection{Limitations}
+
+This work is limited to simulation with a known visual target, one laptop, and one main warehouse map family. It does not test physical lighting, wheel slip, wireless timing, motor response, payload dynamics, energy use, manipulation, people, or operational throughput. The loading and unloading changes are scripted visual events. Collision values are sampled by the evaluator and are not a safety certificate. Industrial operation would need independent safety-rated obstacle and person protection and a separate compliance process for standards such as ISO 3691-4~\cite{iso3691}.
+
+The next step should be a physical leader--follower pair. That test should measure camera calibration drift, lighting changes, false detections, wheel slip, stopping distance, network delay, energy use, and payload effects. Leader replacement should be a later study because safe handover requires map access, task ownership, authentication, and a clear transition rule.
+
+\section{Conclusion}
+
+We implemented a ROS~2 and Gazebo convoy in which one leader owns the route and each follower uses a forward RGB camera and local odometry. The system passed the camera, pair, incremental-chain, disturbance, timing, and mapped transport stages. Bounded search completed every recorded route, although several chain runs missed the strict \textsc{Track}-fraction limit. The project shows that this architecture can run in real time on the target laptop and can stop and recover in a controlled way when vision is lost. A physical leader--follower pair is the next step.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

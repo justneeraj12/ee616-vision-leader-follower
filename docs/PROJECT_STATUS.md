@@ -1,6 +1,6 @@
 # Project Status
 
-Last updated: November 9, 2026
+Last updated: November 28, 2026
 
 ## Current state
 
@@ -67,6 +67,24 @@ samples commanded zero leader output. All three pair runs strictly passed. Five
 chain runs missed only the unchanged 90% `TRACK`-fraction check, so the
 aggregate status is `pass_with_metric_limits`. Three failed development
 matrices are retained and are not accepted results.
+
+The six-page IEEE conference report has completed a November 28 faculty-review
+revision. Authorial first person is now plural, Masudul Imtiaz is listed after
+Neeraj Kumar Kanchani, the course and reviewer labels were removed from the
+author block, Neeraj's contact email was added, and the bibliography now has 19
+cited sources, seven more than the submitted review draft. The reproducibility
+section links the public repository containing the tracked experiment runners,
+evaluation scripts, source packages, configurations, and evidence. The report
+is prepared for Neeraj's review; no email, repository commit, push, or arXiv
+upload was performed during this revision.
+
+The public repository is organized as a complete graduate-project package.
+Its root links directly to the dated report, 15-minute
+presentation, editable sources, demonstrations, code map, evidence index, and
+release/archive checklist. Local datasets, detector checkpoints, training
+outputs, personal meeting material, and temporary authoring files remain
+preserved outside the public Git tree. They must be archived separately before
+any future removal of the laptop workspace.
 
 ## Verified evidence
 
@@ -286,6 +304,12 @@ matrices are retained and are not accepted results.
   command-dropout evidence, bounded search and confirmed reacquisition,
   accepted ten-run recovery evidence, retained failed development attempts,
   and component resource attribution
+- Final-report-aligned Beamer presentation with 15 timed talk slides, one
+  question slide, no backup slides, and a separate preparation guide covering
+  equations, evidence, code locations, faculty questions, and claim boundaries
+- Final-project repository map, dated report and presentation PDFs, portable
+  build instructions, consolidated document hashes, and a no-deletion archive
+  checklist for ignored scientific assets
 
 ## Repository state
 

@@ -397,3 +397,58 @@ output. Five chain runs retained one or more failures of the unchanged 90%
 Boundary: This is deterministic simulation recovery, not global relocalization,
 person-safety behavior, industrial certification, or proof that arbitrary
 occlusions will recover. Gazebo pose truth remains evaluation-only.
+
+## D036 Apply faculty report revisions without changing the evidence
+
+Date: November 28, 2026
+
+Decision: Revise the existing six-page IEEE conference paper in place. Use
+plural authorial voice, list Neeraj Kumar Kanchani followed by Masudul Imtiaz,
+publish Neeraj's approved contact email, remove course and reviewer labels from
+the author block, add seven net relevant references, and point the
+reproducibility subsection to the public repository scripts and evidence.
+Preserve all numerical results, experimental boundaries, and the six-page
+limit. Treat arXiv upload and comments from the December 2 presentation as
+later approval gates.
+
+Reason: Professor Imtiaz described the draft as well written and requested
+these final presentation and publication changes. The revision improves
+authorship, literature context, and reproducibility without inventing evidence
+or changing the technical contribution.
+
+## D037 Use the final report as the presentation claim boundary
+
+Date: November 28, 2026
+
+Decision: Build the final presentation as a 16-slide Beamer file: slides 1--15
+form the timed 15-minute talk and slide 16 opens the question period. Do not
+include backup slides. Use the final report's architecture, equations, figures,
+metrics, limitations, and terminology. Keep the bounded-search result as
+`pass_with_metric_limits`, explicitly distinguish simulation evidence from
+physical validation, and place detailed speaking notes and faculty questions in
+a separate preparation guide.
+
+Reason: The presentation should remain consistent with the manuscript that the
+faculty will read. A separate guide lets Neeraj prepare detailed answers without
+placing dense explanations on the projected slides. Reusing the report's
+traceable figures and retained evidence prevents conflicting values or stronger
+claims during the oral presentation.
+
+## D038 Publish a curated final-project repository before presentation
+
+Date: November 28, 2026
+
+Decision: Present the public repository as a completed EE 616 simulation
+project with one direct review path to the report, presentation,
+implementation, demonstrations, and machine-readable evidence. Retain dated
+report, presentation, and RAPS artifacts. Keep generated build files, personal
+meeting material, chart-authoring scratch files, local detector datasets,
+checkpoints, and training outputs outside the normal Git tree. Record a separate
+release-and-archive gate for those ignored scientific assets before any future
+local deletion.
+
+Reason: A faculty or technical reviewer should be able to understand the
+project without searching through development history. At the same time, the
+public repository should not expose temporary or personal material, and a Git
+push must not be mistaken for a complete backup of ignored datasets and model
+artifacts.

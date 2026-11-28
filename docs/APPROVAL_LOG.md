@@ -492,7 +492,97 @@ collisions. GUI timing remains presentation-only.
 ## Next approval required
 
 Redundant leader architecture, autonomous leader promotion, an
-all-independent-Nav2 cost/compute baseline, report authoring, and any new
-publication change require separate explicit approval. The bounded recovery
-revision, scoped repository commit and push, and poster-draft handoff were
-authorized under A031.
+all-independent-Nav2 cost/compute baseline, repository commit/push of the final
+report package, arXiv upload, and any new publication change require separate
+explicit approval. The bounded recovery revision, scoped repository commit and
+push, and poster-draft handoff were authorized under A031. The local
+faculty-requested report revision was authorized under A032.
+
+## A032 Faculty-requested final-report revision
+
+Status: Approved and completed locally; external submission pending owner review
+
+Approved scope: Apply Professor Imtiaz's November 26 report comments: replace
+authorial first-person singular with plural, add Masudul Imtiaz after Neeraj
+Kumar Kanchani in the author list, include Neeraj's email, remove the EE 616 and
+faculty-reviewer lines, add seven to eight relevant references, verify that the
+project scripts are available through the public repository link, preserve the
+six-page IEEE conference format, and prepare the report for Neeraj to send.
+
+Approval: On November 28, 2026, after sharing the professor's written comments,
+the project owner said, ``lets do the changes and send him.'' This authorized
+the local report revision. In accordance with the standing project rule, the
+review-ready file is returned to Neeraj for inspection and transmission; no
+message was sent on his behalf.
+
+Delivered evidence: The report lists the requested author order and contact
+email, contains no authorial ``I'' or ``my,'' removes the two course/reviewer
+lines, and cites 19 sources, a net increase of seven. The reproducibility text
+links the repository, where 216 Python, shell, YAML, and workflow files are
+tracked. TeX Live compiled the report to six letter-size IEEE pages with no
+overfull boxes or unresolved references or citations. All pages passed visual
+inspection, and the repository-backed report claim validator passed. arXiv
+upload, repository commit/push of the report package, and future December 2
+comments remain separate actions.
+
+## A033 Final presentation and preparation guide
+
+Status: Approved and completed locally; presentation delivery pending owner review
+
+Approved scope: Create a professional LaTeX presentation for a 15-minute EE 616
+final-project talk, use the final report as the claim and question reference,
+and provide a separate preparation PDF.
+
+Approval: On November 28, 2026, the project owner said, ``lets make Latex based
+15 min presentation slides for our project,'' then asked that the report be used
+as the reference and that a preparation PDF also be created.
+
+Delivered evidence: The Beamer source contains 15 timed talk slides followed by
+one question slide, with no backup slides. The preparation guide
+contains a timed speaking plan, slide-by-slide wording, technical explanations,
+15 likely faculty questions, exact evidence values, code locations, and claims
+to avoid. All numerical claims trace to the final report and retained JSON/CSV
+evidence. TeX Live compiled both documents successfully. Every page was
+rendered and visually inspected, and the presentation has no overfull boxes.
+No commit, push, upload, or external message was performed.
+
+## A034 Final-project repository organization and immediate GitHub update
+
+Status: Approved and completed; GitHub update verified
+
+Approved scope: Format the public repository as a finished graduate-project
+package; add direct navigation to the report, presentation, implementation,
+demonstrations, and evidence; retain the current professional report,
+presentation, and RAPS files; correct stale presentation descriptions; add a
+release-and-archive checklist; verify the package; then commit and push the
+curated update. Preserve local ignored datasets, model checkpoints, training
+outputs, personal meeting material, temporary renders, and all frozen evidence.
+
+Approval: On November 28, 2026, after receiving the objective, affected files,
+acceptance criteria, verification plan, risks, rollback approach, schedule
+effect, and next gates, the project owner replied ``approved'' and clarified
+that the GitHub repository should be formatted and updated immediately.
+
+Acceptance criteria: The repository root must link directly to the dated report
+and presentation, source folders, code map, evidence index, demonstrations, and
+archive checklist. Numerical claims must remain unchanged and traceable. Report
+and presentation builds, claim checks, local links, artifact hashes, frozen
+evidence, toy tests, and the ROS regression must pass. Temporary and personal
+files must remain local. No arXiv upload or local deletion is authorized.
+
+Delivered evidence: The root README now leads directly to the six-page report,
+16-slide presentation, editable sources, project code map, demonstrations,
+machine-readable evidence, and release/archive checklist. The final-report and
+presentation folders, dated PDFs, RAPS history, and integrity manifests are
+included in the curated package. Report figures now use deterministic PDF
+metadata, and two consecutive generations produced identical hashes. The
+report compiled to six pages, the presentation to 16 slides, and the preparation
+guide to eight pages with no overfull boxes or unresolved references. The
+report claim validator passed; 110 local links across 33 Markdown files passed;
+all document, poster, video, screenshot, and mapped-mission hashes passed; and
+the historical Gate 7 snapshot verified 445 files at commit `5a4a82f00efb`.
+Six ROS packages built and 151 tests passed with zero failures, and all seven
+toy tests passed. Compose, shell syntax, Python byte compilation, and YAML
+checks also passed. Ignored datasets, checkpoints, training outputs, temporary
+files, and personal meeting material remain preserved locally. No arXiv upload
+or local deletion was performed.

@@ -1,0 +1,317 @@
+\documentclass[11pt]{article}
+
+\usepackage[letterpaper,margin=0.72in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{siunitx}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+
+\definecolor{ProjectNavy}{HTML}{102A43}
+\definecolor{ProjectTeal}{HTML}{007C78}
+\definecolor{ProjectOrange}{HTML}{D97706}
+\definecolor{ProjectGray}{HTML}{5B6770}
+\definecolor{ProjectLight}{HTML}{EEF4F5}
+
+\hypersetup{
+  pdftitle={EE 616 Final Presentation Preparation Guide},
+  pdfauthor={Neeraj Kumar Kanchani},
+  pdfsubject={Speaking notes, technical explanations, and faculty questions}
+}
+\sisetup{detect-all,range-phrase=--,range-units=single}
+\setlist[itemize]{leftmargin=1.25em,itemsep=0.18em,topsep=0.25em}
+\setlist[enumerate]{leftmargin=1.45em,itemsep=0.18em,topsep=0.25em}
+\renewcommand{\arraystretch}{1.14}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{EE 616 Final Presentation Preparation}
+\rhead{Neeraj Kumar Kanchani}
+\cfoot{\thepage}
+\setlength{\headheight}{14pt}
+
+\newcommand{\talkline}[1]{\par\smallskip\noindent\colorbox{ProjectLight}{\parbox{0.96\linewidth}{\textbf{Say:} #1}}\par\smallskip}
+\newcommand{\answer}[1]{\par\smallskip\noindent\textcolor{ProjectTeal}{\textbf{Grounded answer:}} #1\par\smallskip}
+\newcommand{\avoid}[1]{\par\smallskip\noindent\textcolor{ProjectOrange}{\textbf{Avoid claiming:}} #1\par\smallskip}
+
+\title{\vspace{-1.2cm}\textcolor{ProjectNavy}{\textbf{EE 616 Final Presentation Preparation Guide}}\\[0.25cm]
+\large Vision-Based Predecessor-Following Robot Convoys for Flexible Material Transport}
+\author{Neeraj Kumar Kanchani\\Faculty Advisor: Professor Masudul Imtiaz}
+\date{December 2, 2026 presentation}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Purpose.} This guide follows the final report and the 15-minute slide deck. Use it to explain the project in your own words and to answer questions without making claims beyond the evidence. Slides 1--15 form the timed talk. Slide 16 opens the five-minute question period. The deck has no backup slides. All additional technical preparation is contained in this document.
+
+\section{Fifteen-minute speaking plan}
+
+\begin{tabularx}{\textwidth}{@{}clX@{}}
+\toprule
+Time & Slide & Main job \\
+\midrule
+0:00--0:20 & 1 & State the project in one sentence. \\
+0:20--0:40 & 2 & Preview the presentation sequence. \\
+0:40--1:35 & 3 & Explain the material-transport motivation. \\
+1:35--2:25 & 4 & State the research question and evidence boundary. \\
+2:25--3:25 & 5 & Walk through leader and follower information flow. \\
+3:25--4:15 & 6 & Explain the repeated follower pipeline. \\
+4:15--5:30 & 7 & Explain measurement, EKF state, and bounded control. \\
+5:30--6:30 & 8 & Explain what happens when vision is lost. \\
+6:30--7:20 & 9 & Explain the pair-first experimental sequence. \\
+7:20--8:35 & 10 & Present the camera and pair results. \\
+8:35--9:50 & 11 & Explain nominal attenuation and disturbed rearward growth. \\
+9:50--10:50 & 12 & Present the mapped warehouse mission. \\
+10:50--12:00 & 13 & Present recovery success and the strict tracking limitation. \\
+12:00--13:00 & 14 & Present timing and resource evidence. \\
+13:00--14:30 & 15 & State the findings, limitations, and next scientific unit. \\
+14:30--15:00 & 16 & Close the talk and open the five-minute question period. \\
+\bottomrule
+\end{tabularx}
+
+\section{Slide-by-slide speaking notes}
+
+\subsection*{Slide 1: Title}
+\talkline{This project evaluates a robot convoy for flexible material transport. One leader owns the mapped route. Every follower independently tracks only the robot directly ahead using a forward RGB camera and local wheel odometry.}
+
+Do not start with every algorithm. Establish the operating idea first.
+
+\subsection*{Slide 2: Presentation outline}
+\talkline{I will first define the transport problem and system boundary. Then I will explain the follower pipeline, the staged experiments, the measured results, and the remaining limitations.}
+
+Move through this slide quickly. It is a map of the talk, not a technical result.
+
+\subsection*{Slide 3: Motivation}
+\talkline{The design sits between fixed conveyors and fully independent mobile robots. It keeps route planning on one leader and repeats a smaller local following pipeline on each cart. The technical problem is maintaining spacing and containing motion when the camera target disappears.}
+
+If asked why this matters, say that a reconfigurable cart route may be useful where material moves between shelves, receiving, work cells, and dispatch. Do not assign a percentage cost or throughput saving because the project did not measure an industrial operation.
+
+\subsection*{Slide 4: Research question and scope}
+\talkline{The research question is whether independently driven followers can maintain bounded spacing from a forward RGB camera and local odometry, including temporary visual loss. The contribution is the implementation and staged evaluation of this constrained architecture.}
+
+\avoid{First-ever leader--follower system, industrial safety, production readiness, or proven commercial savings.}
+
+\subsection*{Slide 5: Architecture}
+\talkline{The leader uses the map, LiDAR, AMCL, Hybrid-A-star planning, and Regulated Pure Pursuit. Follower 1 observes the leader. Follower 2 observes Follower 1, and so on. The same follower node runs in isolated ROS 2 namespaces. Gazebo truth is connected only to the evaluator.}
+
+The most important boundary is that truth never enters detection, estimation, supervision, or control.
+
+\subsection*{Slide 6: Follower pipeline}
+\talkline{Each follower repeats the same sequence. It acquires an RGB image, detects its predecessor, calculates range and bearing, updates the EKF, generates bounded commands, applies the recovery supervisor, and logs the result.}
+
+This slide explains the order. Save the equations and parameter details for the next slide.
+
+\subsection*{Slide 7: Measurement, EKF, and controller}
+\talkline{YOLOv8n detects a known target. Its pixel height gives range because the physical target height and camera focal length are known. Horizontal position gives bearing. The EKF tracks range, bearing, and their rates. The controller converts spacing and bearing error into bounded forward and angular commands.}
+
+The state is
+\[
+  \mathbf{x}=[r\;\beta\;\dot r\;\dot\beta]^T.
+\]
+Here $r$ is predecessor range, $\beta$ is predecessor bearing, $\dot r$ is closing or opening rate, and $\dot\beta$ is angular motion of the line of sight. The EKF predicts between camera updates and corrects when a measurement passes the innovation gate.
+
+\subsection*{Slide 8: Visual-loss recovery}
+\talkline{A fresh detection produces TRACK. A short loss produces PREDICT, where the EKF bridges the interruption with reduced forward speed. After 0.75 seconds the follower commands SAFE STOP. Only after odometry confirms that it stopped may it SEARCH with zero forward speed and bounded yaw. Three consistent detections cause REACQUIRE, followed by a 0.50-second hold and return to TRACK.}
+
+The search timeout is \SI{18}{s}. Search yaw is bounded by \SI{0.20}{rad/s} and a $\pm\SI{60}{degree}$ sweep. Search does not provide global relocalization.
+
+\subsection*{Slide 9: Experimental sequence}
+\talkline{The validated pair is the minimum scientific unit. I first tested camera measurement, then one closed-loop pair, then two and three followers. Disturbance, timing, mapped navigation, and recovery tests came afterward. Failed development runs remain labeled rather than being removed.}
+
+If asked why this order is important, explain that a large chain can hide whether the failure came from perception, the estimator, the controller, or error propagation.
+
+\subsection*{Slide 10: Camera and pair results}
+\talkline{The accepted camera model used 2,520 samples. Across 1,620 full-visible samples, range RMSE was 0.0323 meters, bearing MAE was 0.1569 degrees, and p95 inference was 9.02 milliseconds. The pair then passed six nominal runs. Worst spacing RMSE was 0.0558 meters on straight motion and 0.1005 meters on gradual turns.}
+
+The camera figures describe two sealed Gazebo scenes. They do not describe real lighting or a physical camera.
+
+\subsection*{Slide 11: Chain behavior}
+\talkline{The nominal three-follower matrix did not show rearward amplification. Smooth leader motion was filtered by the repeated follower loops, and mean RMSE decreased toward the rear. Under the combined disturbance, the trend reversed because each stage added camera, estimation, and actuation delay. This is scenario-dependent evidence, not an analytical proof of string stability.}
+
+Nominal mean RMSE: 0.0775, 0.0628, and \SI{0.0512}{m}. Combined-disturbance mean RMSE: 0.0990, 0.1068, and \SI{0.1247}{m}.
+
+\subsection*{Slide 12: Mapped mission}
+\talkline{The mapped leader used LiDAR, AMCL, Hybrid-A-star, and Regulated Pure Pursuit through multiple aisle turns. After one pair run, three full chain repetitions passed. Mean spacing RMSE stayed between 0.1313 and 0.1392 meters, and the evaluator recorded no robot or mapped-obstacle collision samples.}
+
+State clearly that loading and unloading were scripted visual events. The project did not implement robotic manipulation.
+
+\subsection*{Slide 13: Recovery result}
+\talkline{The bounded-search matrix completed all ten recorded routes and contained every injected leader command dropout. However, only four of nine mapped runs passed every strict evaluator check. Five chain runs missed the unchanged 90-percent TRACK-fraction threshold, so the correct description is pass with metric limits.}
+
+This slide is evidence that the report includes an unfavorable result. Route completion alone was not treated as complete success.
+
+\subsection*{Slide 14: Timing and resources}
+\talkline{The timing gate used three accepted combined three-follower runs on the target laptop. Minimum real-time factor was 0.9996. Worst p95 camera-to-measurement latency was 23.09 milliseconds and measurement-to-command latency was 48.35 milliseconds. Peak container RAM was 3.50 GiB and visible GPU memory was 642 MiB.}
+
+These are observer-side simulation measurements. They exclude physical motor response and a real wireless network.
+
+\subsection*{Slide 15: Conclusions and next step}
+\talkline{The project demonstrates the architecture in simulation and identifies where it is weak. Turns and visual interruptions reduce TRACK time, while disturbances can increase rearward error. The next defensible experiment is one physical leader--follower pair under lighting changes, wheel slip, payload, and measured stopping distance.}
+
+\subsection*{Slide 16: Questions}
+\talkline{That completes the project presentation. I am ready for questions about the design, experiments, results, or code.}
+
+Keep slide 16 visible during questions. Use the technical explanations, parameter definitions, and grounded answers in this document when responding.
+
+\section{Technical concepts in plain language}
+
+\subsection{YOLOv8n and monocular geometry}
+
+YOLOv8n is the smallest model in the selected YOLOv8 family. The network returns a target bounding box and confidence. The project then uses ordinary calibrated camera geometry rather than asking the network to predict distance directly:
+\[
+  \hat r=\frac{f_yH}{h},\qquad
+  \hat\beta=\tan^{-1}\left(\frac{u-c_x}{f_x}\right).
+\]
+$H$ is known target height, $h$ is detected pixel height, $u$ is box-center position, $(f_x,f_y)$ are focal lengths, and $c_x$ is the horizontal principal point. A taller image of the target implies a shorter range.
+
+\subsection{Extended Kalman filter}
+
+The process model is nonlinear because follower motion contains $\sin\beta$, $\cos\beta$, and division by $r$. The EKF linearizes that model around the current estimate using a Jacobian. It performs two repeated steps:
+
+\begin{enumerate}
+  \item \textbf{Predict:} propagate the relative state and increase uncertainty with process noise $Q$.
+  \item \textbf{Correct:} compare the camera measurement with the prediction, calculate Kalman gain, and update the state using measurement noise $R$.
+\end{enumerate}
+
+The innovation is the difference between the new camera measurement and the predicted measurement. The squared Mahalanobis distance scales that difference by its uncertainty. A large value indicates that the detection is inconsistent with the current track and should be rejected.
+
+\subsection{Bounded controller}
+
+The desired spacing is $r_d=\SI{1.50}{m}$. The range error $e_r=\hat r-r_d$ is positive when the predecessor is too far away. The controller combines that error with estimated closing rate. Bearing and bearing rate produce yaw command. Saturation prevents either command from exceeding the configured limits.
+
+\subsection{\texorpdfstring{Hybrid-$A^{*}$}{Hybrid-A*} and Regulated Pure Pursuit}
+
+Hybrid-$A^{*}$ is used by the leader because it plans both position and heading and respects turning motion better than grid-only A*. Regulated Pure Pursuit follows the path by selecting a lookahead point and converting its lateral offset to curvature. It also slows the leader for curvature and obstacle cost. Followers do not receive the planned path.
+
+\subsection{Metrics}
+
+\begin{tabularx}{\textwidth}{@{}p{0.18\textwidth}X@{}}
+\toprule
+Metric & Meaning \\
+\midrule
+RMSE & Square each error, average the squares, and take the square root. Larger errors receive greater weight. \\
+MAE & Average absolute error. Each magnitude contributes linearly. \\
+p95 & Ninety-five percent of observed values are at or below this value. \\
+TRACK fraction & Fraction of recorded run samples in normal visual tracking. \\
+Real-time factor & Simulated time divided by wall-clock time. A value near one means approximately real-time execution. \\
+Collision sample & An evaluator sample where the modeled geometry overlapped. Zero samples are evidence for those runs, not a safety certificate. \\
+\bottomrule
+\end{tabularx}
+
+\section{Likely faculty questions and grounded answers}
+
+\subsection*{1. What is technically new here?}
+\answer{The individual algorithms are established. The project contribution is their integration and staged evaluation under a specific information boundary: leader-only route ownership, camera and odometry followers, explicit loss-recovery states, evaluation-only truth, incremental chain testing, and laptop timing measurements.}
+
+\subsection*{2. Why not give Nav2 and LiDAR to every robot?}
+\answer{That would produce a convoy of independent AMRs and change the research question. This project studies whether local predecessor sensing can reduce repeated navigation requirements. It does not yet provide a direct bill-of-materials or energy comparison, so I describe the architecture as potentially reducing repeated compute rather than claiming a measured saving.}
+
+\subsection*{3. Why use YOLO if the target is known?}
+\answer{YOLO provides a learned detector that can handle scale and appearance variation within the simulated dataset. The project uses the smallest selected model and then applies interpretable camera geometry. A simpler color detector existed as an early baseline, but the accepted measurement gate uses YOLOv8n v3.}
+
+\subsection*{4. Why is an EKF necessary?}
+\answer{Camera boxes contain noise and arrive at a lower rate than the controller. The EKF smooths range and bearing, estimates their rates, and supplies a short prediction during measurement gaps. It does not justify indefinite blind motion, which is why prediction has a hard timeout.}
+
+\subsection*{5. What happens if the leader fails?}
+\answer{The convoy governor uses follower health and command freshness. A stale leader command or follower recovery condition causes a leader hold. In the injected command-dropout runs, all 180 fault samples produced zero leader output. The current system does not elect a new leader. Safe leader replacement remains future work.}
+
+\subsection*{6. What happens if one follower fails?}
+\answer{The robot behind that follower loses its predecessor, predicts briefly, stops, and may perform a bounded local search. The leader governor can hold the convoy. The current implementation contains the failure but does not route around or automatically remove the failed robot.}
+
+\subsection*{7. Does zero collision samples prove safety?}
+\answer{No. It means the evaluator did not observe modeled overlap in the recorded simulation samples. Safety requires physical stopping tests, independent person and obstacle protection, hazard analysis, and standards compliance.}
+
+\subsection*{8. Did the chain show string stability?}
+\answer{The nominal matrix showed attenuation under smooth motion, while the combined disturbance showed rearward error growth. That demonstrates scenario-dependent propagation. It does not prove string stability because the project did not derive a frequency-domain bound or test all excitations.}
+
+\subsection*{9. Why did nominal RMSE decrease toward the rear?}
+\answer{Smooth leader motion passed through repeated closed-loop stages that acted like low-pass filters. The later followers received smoother predecessor motion. Under the combined disturbance, accumulated delay and phase lag dominated, so error grew toward the rear.}
+
+\subsection*{10. Why did some recovery runs fail the strict check if every route completed?}
+\answer{The route and fault-containment checks passed, but five mapped chain runs spent too little time in TRACK. Their minimum TRACK fraction was 83.15 percent against the unchanged 90 percent threshold. I retained that threshold and report pass with metric limits.}
+
+\subsection*{11. How was ground truth isolated?}
+\answer{Only the evaluation package subscribed to Gazebo model poses. Perception produced range and bearing from RGB images. Control subscribed to that measurement and local wheel odometry. Automated dependency tests check that perception modules do not import or subscribe to ground-truth interfaces.}
+
+\subsection*{12. What is the main practical weakness?}
+\answer{The convoy depends on visual continuity and on the leader. Tight turns can move the target outside the camera field of view, and each local stage adds delay. The bounded search helps only when the predecessor remains nearby.}
+
+\subsection*{13. What would you test on physical robots first?}
+\answer{One pair. I would measure camera calibration drift, lighting variation, wheel slip, motor and network delay, payload effects, and true stopping distance before adding a second follower.}
+
+\subsection*{14. Can this replace conveyors?}
+\answer{Not for high-frequency fixed sorting lanes. The concept targets lower-frequency transport between locations where route flexibility matters. This project did not measure throughput or total cost, so replacement economics remain a hypothesis.}
+
+\subsection*{15. Why is this enough for a graduate project?}
+\answer{It defines a bounded scientific question, implements the complete ROS 2 pipeline, validates the minimum pair before adding complexity, records repeatable multi-run evidence, measures error propagation and timing, and reports both passing and limited results. The next step is physical validation rather than adding unrelated features.}
+
+\section{Exact evidence to remember}
+
+\small
+\begin{tabularx}{\textwidth}{@{}p{0.28\textwidth}p{0.27\textwidth}X@{}}
+\toprule
+Test & Result to quote & Interpretation limit \\
+\midrule
+YOLOv8n v3 & \SI{0.0323}{m} range RMSE; \SI{0.1569}{degree} bearing MAE; \SI{9.02}{ms} p95; 100\% valid full-visible & Two sealed Gazebo scenes \\
+Nominal pair & Six runs; worst RMSE \SI{0.0558}{m} straight and \SI{0.1005}{m} turn & Nominal simulated pair \\
+Nominal chain & 12 runs passed; no nominal rearward amplification & Straight and gradual turns \\
+Combined disturbance & Mean RMSE 0.0990, 0.1068, \SI{0.1247}{m} & Synthetic disturbances \\
+Mapped mission & One pair plus three full chains passed; zero sampled collisions & Fixed map and scripted cargo \\
+Search recovery & 10/10 routes completed; 4/9 mapped strict passes & Local recovery, not global relocalization \\
+Timing & \SI{23.09}{ms} camera-to-measurement p95; \SI{48.35}{ms} measurement-to-command p95 & One-laptop simulation \\
+Resources & \SI{3584}{MiB} RAM; \SI{642}{MiB} visible GPU memory; 60\% sampled peak GPU use & Container-level sampling \\
+\bottomrule
+\end{tabularx}
+\normalsize
+
+\section{Code and evidence map}
+
+\begin{tabularx}{\textwidth}{@{}p{0.31\textwidth}X@{}}
+\toprule
+Question & Repository location \\
+\midrule
+Where is YOLO and geometry? & \texttt{work/ros2\_ws/src/ee616\_perception/ee616\_perception/} \\
+Where are the EKF and states? & \path{work/ros2_ws/src/ee616_control/ee616_control/control_core.py} \\
+Where are controller parameters? & \texttt{work/ros2\_ws/src/ee616\_control/config/pair\_control.yaml} \\
+Where is Nav2 configured? & \texttt{work/ros2\_ws/src/ee616\_control/config/warehouse\_nav2.yaml} \\
+Where is ground truth evaluated? & \texttt{work/ros2\_ws/src/ee616\_evaluation/} \\
+Where are the experiment definitions? & \texttt{work/ros2\_ws/experiments/} \\
+Where are accepted JSON/CSV results? & \texttt{work/ros2\_ws/results/} and \texttt{docs/FINAL\_EVIDENCE\_INDEX.md} \\
+Where is the report claim map? & \texttt{final\_report/SOURCE\_AND\_CLAIM\_MATRIX.md} \\
+\bottomrule
+\end{tabularx}
+
+\section{Claims to avoid}
+
+\begin{itemize}
+  \item ``The system is safe'' or ``zero collisions prove safety.''
+  \item ``The architecture saves 30 percent'' or any unmeasured cost, labor, energy, or throughput number.
+  \item ``The followers are camera-only'' without also mentioning local wheel odometry.
+  \item ``YOLO predicts distance.'' YOLO returns a box; calibrated geometry calculates range and bearing.
+  \item ``The EKF sees through occlusion.'' It predicts briefly from the model and odometry, then the supervisor stops.
+  \item ``The system is string stable.'' The experiments show different trends under two tested conditions.
+  \item ``Loading and unloading were automated.'' They were scripted visual events.
+  \item ``The project uses physical robots.'' All reported project evidence is simulation evidence.
+\end{itemize}
+
+\section{Final presentation checklist}
+
+\begin{itemize}
+  \item Practice once at normal speed and once with a 14-minute 30-second target. Keep the remaining 30 seconds as presentation buffer.
+  \item Stop the timed talk on slide 16 at 15:00. Keep the question period within the remaining five minutes.
+  \item Keep the mapped mission video ready, but do not spend the main talk waiting for a live simulation.
+  \item Open the GitHub repository and final report before the meeting.
+  \item Remember the four essential boundaries: predecessor-only sensing, local odometry, evaluation-only truth, and simulation-only evidence.
+  \item When uncertain, state the limitation and point to the next experiment instead of guessing.
+\end{itemize}
+
+\vfill
+\noindent\textbf{Repository:} \url{https://github.com/justneeraj12/ee616-vision-leader-follower}
+
+\end{document}
